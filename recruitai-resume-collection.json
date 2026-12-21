@@ -1,0 +1,233 @@
+{
+  "name": "RecruitAI - Resume Collection",
+  "active": false,
+  "nodes": [
+    {
+      "id": "6e5ab019-a7c9-4fc9-9b80-f9851c295803",
+      "name": "New recruitment mail",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "messageReceived",
+        "simple": true,
+        "maxResults": 5,
+        "filters": {
+          "q": "label:RecruitAI-Applications subject:\"RecruitAI Application\" has:attachment -in:sent -in:spam -in:trash",
+          "readStatus": "both",
+          "includeSpamTrash": false,
+          "includeDrafts": false,
+          "labelIds": [
+            "Label_REPLACE_ME"
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c9b4e438-af09-4ca0-8f45-e9132377bbe8",
+      "name": "Require label and exact job subject",
+      "position": [
+        260,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "if ($execution.mode !== 'production') return [];\nreturn $input.all().flatMap(({json},i)=>{\n const subject=json.Subject ?? json.subject ?? '';\n const labeled=json.labels?.some(l=>l.id==='Label_REPLACE_ME' && l.name==='RecruitAI-Applications');\n const match=/^RecruitAI Application #([1-9][0-9]{0,9})$/.exec(subject);\n if(!labeled || !match || Number(match[1])>2147483647 || !json.id) return [];\n const receivedAt=Number(json.internalDate);\n if(!Number.isSafeInteger(receivedAt) || receivedAt<=0 || receivedAt>Date.now()+60000) return [];\n return [{json:{id:json.id,receivedAt},pairedItem:{item:i}}];\n});"
+      }
+    },
+    {
+      "id": "32e87849-275b-42ac-9ea8-41202355d232",
+      "name": "Download matching documents",
+      "position": [
+        520,
+        0
+      ],
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "parameters": {
+        "resource": "message",
+        "operation": "get",
+        "messageId": "={{ $json.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": true,
+          "dataPropertyAttachmentsPrefixName": "resume_"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "42732bb9-6285-40af-9843-d5275bf451ed",
+      "name": "Select PDF and DOCX",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Gmail is filtered on the server before raw messages are downloaded.\nif ($execution.mode !== 'production') return [];\nconst result = [];\nconst dates = new Map($('Require label and exact job subject').all().map(({json})=>[json.id,json.receivedAt]));\nconst messages = $input.all();\nfor (let i = 0; i < messages.length; i++) {\n  const {json, binary = {}} = messages[i];\n  const subject = String(json.subject || '');\n  const match = /^RecruitAI Application #([1-9][0-9]{0,9})$/.exec(subject);\n  if (!match || Number(match[1])>2147483647 || !json.labelIds?.includes('Label_REPLACE_ME')) continue;\n  const from = json.from?.value || [];\n  const files = Object.entries(binary).filter(([, f]) => /\\.(pdf|docx)$/i.test(f.fileName || ''));\n  // Pass only the required headers and document. Never forward HTML or message bodies.\n  for (const [key, file] of files.length ? files : [[null, {}]]) {\n    const bytes = key ? await this.helpers.getBinaryDataBuffer(i, key) : null;\n    result.push({pairedItem:{item:i},json:{\n      executionId: String($execution.id), receivedAt: dates.get(json.id), labelId: \"Label_REPLACE_ME\", messageId: json.id, subject: subject.slice(0,500),\n      sender: from[0]?.address || '', display: (from[0]?.name || '').slice(0,150),\n      multiple: files.length > 1 || from.length !== 1,\n      filename: (file.fileName || '').slice(-255),\n      content: bytes && bytes.length <= 5242880 ? bytes.toString('base64') : ''\n    }});\n  }\n}\nreturn result;"
+      }
+    },
+    {
+      "id": "fa1a0cb2-61a3-4a4d-9e4f-b8c97e753c04",
+      "name": "Import into RecruitAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5000/api/imports/resumes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 25000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ffca1058-491e-46fe-ad68-015c0d745ac6",
+      "name": "Collection status",
+      "position": [
+        0,
+        280
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruitai-collection-ready",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "72c78eff-7225-4fb1-863c-1ace43f80b77",
+      "name": "Confirm label",
+      "position": [
+        260,
+        280
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7e4a41c-2c34-49db-a833-fb2505d5f58f",
+              "name": "labelId",
+              "type": "string",
+              "value": "Label_REPLACE_ME"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "New recruitment mail": {
+      "main": [
+        [
+          {
+            "node": "Require label and exact job subject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select PDF and DOCX": {
+      "main": [
+        [
+          {
+            "node": "Import into RecruitAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require label and exact job subject": {
+      "main": [
+        [
+          {
+            "node": "Download matching documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download matching documents": {
+      "main": [
+        [
+          {
+            "node": "Select PDF and DOCX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collection status": {
+      "main": [
+        [
+          {
+            "node": "Confirm label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 300
+  }
+}

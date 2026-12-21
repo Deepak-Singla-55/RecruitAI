@@ -1,0 +1,659 @@
+{
+  "name": "RecruitAI - Recruitment Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recruitai-events",
+        "options": {},
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson"
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "81339d5a-a1da-4ad3-b5f2-d59cf782b23b",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "connection_test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1718bcdb-5d71-46eb-91ee-c08cc9ea7055"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Connection Test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d5e510ba-d8b4-40d3-bb69-a5285694870e",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "application_received",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New Application"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0127db3f-945e-48a9-8b51-46905de9cb94",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "resume_evaluated",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Resume Evaluated"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "770995b5-8fd4-466d-b5f4-bf3c43c3195e",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "candidate_shortlisted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Shortlisted"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "bfd5f090-46d8-45e4-8714-70205bf9c330",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "interview_scheduled",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Interview Scheduled"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0320e4e5-e4cc-4a91-b6c7-eac1c9059ce4",
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "interview_completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Interview Completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.event }}",
+                    "rightValue": "interview_invitation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "9e757613-e5a9-4c28-8c86-7e7300a80dac"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Interview invitation"
+            }
+          ]
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eefae390-ba0d-404a-8613-304c6a884183",
+      "name": "Switch"
+    },
+    {
+      "name": "Connection Test",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "b6cca482-2a86-4677-9969-a13090adc46a",
+      "position": [
+        560,
+        -400
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dafc0b98-b354-4581-8c03-2ec923e92a4d",
+              "name": "event",
+              "value": "connection_test",
+              "type": "string"
+            },
+            {
+              "id": "eaf17402-71a1-4ac4-8dbb-7993867e675c",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "e5157773-08f2-4819-a1c2-feba16c137c0",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "d3ccf259-104a-40ba-9e8b-1c9011630e68",
+              "name": "message",
+              "value": "Connected",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "New Application",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "af0d3a7d-7862-4dd6-9da1-661a2f39e152",
+      "position": [
+        560,
+        -240
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ded6d27-07a4-4407-ad92-422d120d495b",
+              "name": "event",
+              "value": "application_received",
+              "type": "string"
+            },
+            {
+              "id": "d6b1639d-befc-4c67-ae3b-a79d22e84ba6",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "bc63e9dd-cb2e-4714-83ba-87fc4acad248",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "0427815e-f327-4eee-b624-433bb3826e15",
+              "name": "message",
+              "value": "Application received. Review the resume.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Resume Evaluated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "0b6bf46e-9931-4669-a07a-da9f7ec330da",
+      "position": [
+        560,
+        -80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ed1f9dfd-8461-4aa3-bf57-9613e25b5d80",
+              "name": "event",
+              "value": "resume_evaluated",
+              "type": "string"
+            },
+            {
+              "id": "9a6d95ee-ea1a-4043-8c4e-73e876fdc7f9",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "34ea6b93-ebb4-46d3-923c-7b36efdfa47b",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "d312deb1-df62-4c5a-b176-7d08b6880a3e",
+              "name": "message",
+              "value": "Resume evaluated. Check the evidence before deciding.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Shortlisted",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "64bcc1bf-1af3-404c-b3f5-94a81c19e1f5",
+      "position": [
+        560,
+        80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61450141-1937-448a-a2d4-2a5e19cd6fa0",
+              "name": "event",
+              "value": "candidate_shortlisted",
+              "type": "string"
+            },
+            {
+              "id": "506c2325-0204-4ffe-8016-238aee36e87a",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "610bf246-f38f-4f72-b4dc-57dc6b166995",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "9832e08f-a236-4778-9522-e0876f6128ca",
+              "name": "message",
+              "value": "HR shortlisted the candidate. Arrange an interview.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Interview Scheduled",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "ff128a9e-5bee-4c75-a7be-3d946e421654",
+      "position": [
+        560,
+        240
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a35b7ab7-80ee-4ce7-b67d-2c64d653b757",
+              "name": "event",
+              "value": "interview_scheduled",
+              "type": "string"
+            },
+            {
+              "id": "fa310fe9-eeeb-4c76-86a5-30f16935f7da",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "95632304-8f4e-4c34-9186-0ed1a0719e39",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "b196c060-bf5f-4984-a726-df56f73d16cc",
+              "name": "message",
+              "value": "Interview schedule updated. Confirm the details.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Interview Completed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "2ba673e4-fed2-4846-9c7a-065343c60898",
+      "position": [
+        560,
+        400
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8391657c-a466-4ace-999f-d2dd782c21d5",
+              "name": "event",
+              "value": "interview_completed",
+              "type": "string"
+            },
+            {
+              "id": "03f7ca7e-3032-4698-9dd7-ac02f4fef431",
+              "name": "eventId",
+              "value": "={{ $json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "3d3032bd-e5b0-4000-aed5-98128d287a67",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "68b9aac2-5401-41d2-96da-a459f52004fb",
+              "name": "message",
+              "value": "Interview completed. Review the responses.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0700a682-f8bf-48de-a627-a294bce4d11d",
+      "name": "Send interview invitation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        620
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.body.recipient }}",
+        "subject": "Your RecruitAI interview invitation",
+        "emailType": "text",
+        "message": "=Hello,\n\nYour recruiter has invited you to a browser-based AI voice interview. Open the private link below to review the role and decide whether to participate. You will need a microphone. HR makes the final hiring decision.\n\n{{ $json.body.link }}\n\nThis link is for one attempt and expires in 72 hours. Please do not forward it. If you need assistance or another interview format, reply to this email.\n\nRecruitment team",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "disabled": false,
+      "retryOnFail": false
+    },
+    {
+      "name": "Gmail sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "4adfe98a-2b53-4bdc-8e7e-978dc18f5757",
+      "position": [
+        830,
+        550
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9d870c59-b56b-4639-b7e3-9b8bbc06efa9",
+              "name": "event",
+              "value": "interview_invitation",
+              "type": "string"
+            },
+            {
+              "id": "e69894d5-6935-4a3f-8d1d-5e61064f2a56",
+              "name": "eventId",
+              "value": "={{ $('Webhook').first().json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "7b3ef37e-fd3c-43fe-8ca1-b8b5bccfb467",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "c0fa70b4-988b-47f8-aa8d-a11aaaebcc30",
+              "name": "message",
+              "value": "sent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Gmail failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "df04f5c5-ca91-49cb-b307-1aaf8304b454",
+      "position": [
+        830,
+        710
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67fd3e98-bb72-4a31-8b69-121cf4513516",
+              "name": "event",
+              "value": "interview_invitation",
+              "type": "string"
+            },
+            {
+              "id": "b0ae6e09-d785-4cbe-ae1d-150d0ea55e99",
+              "name": "eventId",
+              "value": "={{ $('Webhook').first().json.body.eventId }}",
+              "type": "string"
+            },
+            {
+              "id": "1e0f6edb-25d9-4230-8299-f9678d272975",
+              "name": "executionId",
+              "value": "={{ String($execution.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "736a278b-18ae-411b-b94e-f186c5c88e0b",
+              "name": "message",
+              "value": "failed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Connection Test",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "New Application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resume Evaluated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Shortlisted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interview Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interview Completed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send interview invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send interview invitation": {
+      "main": [
+        [
+          {
+            "node": "Gmail sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 15
+  },
+  "active": false
+}
